@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111111;
+    --bg3: #181818;
+    --bg4: #1f1f1f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8e4;
+    --text2: #888880;
+    --text3: #555550;
+    --green: #4ade80;
+    --green-bg: rgba(74,222,128,0.08);
+    --green-border: rgba(74,222,128,0.2);
+    --red: #f87171;
+    --red-bg: rgba(248,113,113,0.08);
+    --red-border: rgba(248,113,113,0.2);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.08);
+    --amber-border: rgba(251,191,36,0.2);
+    --gray-bg: rgba(255,255,255,0.04);
+    --gray-border: rgba(255,255,255,0.1);
+    --accent: #e8e8e4;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --radius: 6px;
+    --radius-lg: 10px;
+  }
+
+  html { background: var(--bg); }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1.5rem;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .header-left { display: flex; align-items: baseline; gap: 16px; }
+  .logo { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; color: var(--text3); text-transform: uppercase; }
+  .date-display { font-family: var(--mono); font-size: 12px; color: var(--text2); }
+
+  .add-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 6px 14px;
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .add-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.25); background: var(--bg3); }
+
+  .coin-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .coin-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .coin-card:hover { border-color: var(--border2); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .header-left-group { display: flex; align-items: center; gap: 10px; }
+
+  .coin-ticker {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.05em;
+  }
+
+  .signal-pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .pill-long    { background: var(--green-bg); color: var(--green); border: 0.5px solid var(--green-border); }
+  .pill-short   { background: var(--red-bg);   color: var(--red);   border: 0.5px solid var(--red-border); }
+  .pill-wait    { background: var(--amber-bg); color: var(--amber); border: 0.5px solid var(--amber-border); }
+  .pill-neutral { background: var(--gray-bg);  color: var(--text2); border: 0.5px solid var(--gray-border); }
+
+  .header-right { display: flex; align-items: center; gap: 12px; }
+
+  .rsi-mini {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+  }
+  .rsi-mini span { font-weight: 500; }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text3);
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: all 0.15s;
+    font-family: var(--mono);
+  }
+  .icon-btn:hover { color: var(--text2); background: var(--bg3); }
+
+  .card-body { padding: 0 16px 16px; }
+
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .metric-box {
+    background: var(--bg3);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+  }
+  .metric-label { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 0.05em; margin-bottom: 4px; }
+  .metric-val { font-size: 12px; font-weight: 500; font-family: var(--mono); display: flex; align-items: center; gap: 5px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green { background: var(--green); }
+  .dot-red   { background: var(--red); }
+  .dot-amber { background: var(--amber); }
+  .dot-gray  { background: var(--text3); }
+
+  .rsi-val-green { color: var(--green); }
+  .rsi-val-red   { color: var(--red); }
+  .rsi-val-amber { color: var(--amber); }
+  .rsi-val-norm  { color: var(--text); }
+
+  .levels-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text2);
+  }
+  .levels-row strong { color: var(--text); font-weight: 500; }
+
+  .oi-row {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-bottom: 10px;
+    display: flex;
+    gap: 8px;
+  }
+  .oi-row .oi-label { color: var(--text3); flex-shrink: 0; }
+  .oi-row .oi-val { color: var(--text2); }
+
+  .divider { height: 0.5px; background: var(--border); margin-bottom: 10px; }
+
+  .summary-text {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.7;
+    border-left: 1.5px solid var(--border2);
+    padding-left: 10px;
+    font-style: italic;
+  }
+
+  .edit-panel {
+    display: none;
+    margin-top: 14px;
+    background: var(--bg3);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .field { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .field-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    color: var(--text3);
+    min-width: 72px;
+    text-transform: uppercase;
+  }
+  .field input, .field select, .field textarea {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg4);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 6px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: rgba(255,255,255,0.25);
+  }
+  .field textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
+  .field select { cursor: pointer; }
+  .field select option { background: var(--bg4); }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { color: var(--text); background: var(--bg4); border-color: rgba(255,255,255,0.2); }
+  .btn-danger { color: var(--red); border-color: var(--red-border); }
+  .btn-danger:hover { background: var(--red-bg); color: var(--red); }
+  .btn-primary { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  .collapsed .card-body { display: none; }
+
+  @media (max-width: 500px) {
+    body { padding: 1.25rem 1rem; }
+    .metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="logo">Trading Dashboard</span>
+    <span class="date-display" id="today-date"></span>
+  </div>
+  <button class="add-btn" onclick="addCoin()">+ Lägg till</button>
+</header>
+
+<div class="coin-list" id="coin-list"></div>
+
+<script>
+const today = new Date();
+document.getElementById('today-date').textContent = today.toISOString().split('T')[0];
+
+const defaultCoins = [
+  { name:'BTC', ma:'under', ema:'under', rsi:39, res:'71 500', sup:'60k / 65k', oi:'Går stadigt ner oavsett rörelse', summary:'BTC konsoliderar just nu. Återstår att se hur hon reagerar till världsoron. Inga makro bekräftar riktning.', signal:'wait' },
+  { name:'ETH', ma:'under', ema:'på', rsi:48, res:'2 200', sup:'1 750', oi:'Följer priset – OI följer upp och ner', summary:'LH och LL på ETH. Rejection under 1d ema. Ingen chart pattern. RR 0,72 – knappt värt.', signal:'neutral' },
+  { name:'BNB', ma:'under', ema:'break över', rsi:41, res:'657', sup:'571', oi:'Spikat upp idag', summary:'Volatil senaste dagar, stängt som doji på daily. Svag LH och LL. Studsar 630–640.', signal:'wait' }
+];
+
+let coins = JSON.parse(localStorage.getItem('trading-coins') || 'null') || defaultCoins;
+
+function save() { localStorage.setItem('trading-coins', JSON.stringify(coins)); }
+
+const signalMap = {
+  long:    { label:'LONG',     cls:'pill-long' },
+  short:   { label:'SHORT',    cls:'pill-short' },
+  neutral: { label:'NO TRADE', cls:'pill-neutral' },
+  wait:    { label:'RISK OFF', cls:'pill-wait' }
+};
+
+const maMap = {
+  'under':      { dot:'dot-red',   label:'under' },
+  'över':       { dot:'dot-green', label:'över' },
+  'på':         { dot:'dot-amber', label:'på' },
+  'break över': { dot:'dot-green', label:'break över' }
+};
+
+function rsiClass(v) {
+  if (v < 35) return 'rsi-val-red';
+  if (v > 65) return 'rsi-val-green';
+  if (v >= 50) return 'rsi-val-amber';
+  return 'rsi-val-norm';
+}
+
+function renderAll() {
+  document.getElementById('coin-list').innerHTML = coins.map((c, i) => renderCard(c, i)).join('');
+}
+
+function renderCard(c, i) {
+  const sig = signalMap[c.signal] || signalMap.neutral;
+  const ma  = maMap[c.ma]  || { dot:'dot-gray', label: c.ma };
+  const ema = maMap[c.ema] || { dot:'dot-gray', label: c.ema };
+  return `
+<div class="coin-card" id="card-${i}">
+  <div class="card-header" onclick="toggleCollapse(${i})">
+    <div class="header-left-group">
+      <span class="coin-ticker">${c.name}</span>
+      <span class="signal-pill ${sig.cls}">${sig.label}</span>
+    </div>
+    <div class="header-right">
+      <span class="rsi-mini">RSI <span class="${rsiClass(c.rsi)}">${c.rsi}</span></span>
+      <button class="icon-btn" onclick="event.stopPropagation();toggleEdit(${i})" id="ebtn-${i}">edit</button>
+      <button class="icon-btn" onclick="event.stopPropagation();toggleCollapse(${i})" id="cbtn-${i}">▾</button>
+    </div>
+  </div>
+  <div class="card-body" id="body-${i}">
+    <div class="metrics-row">
+      <div class="metric-box">
+        <div class="metric-label">MA 50/100/200</div>
+        <div class="metric-val"><span class="dot ${ma.dot}"></span>${ma.label}</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">1D 12 EMA</div>
+        <div class="metric-val"><span class="dot ${ema.dot}"></span>${ema.label}</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">RSI 1D</div>
+        <div class="metric-val ${rsiClass(c.rsi)}">${c.rsi}</div>
+      </div>
+    </div>
+    <div class="levels-row">
+      <span>RES <strong>${c.res}</strong></span>
+      <span>SUP <strong>${c.sup}</strong></span>
+    </div>
+    <div class="oi-row"><span class="oi-label">OI</span><span class="oi-val">${c.oi}</span></div>
+    <div class="divider"></div>
+    <div class="summary-text">${c.summary}</div>
+    <div class="edit-panel" id="ep-${i}">
+      <div class="field"><span class="field-label">Coin</span><input id="f-name-${i}" value="${c.name}"></div>
+      <div class="field"><span class="field-label">MA</span>
+        <select id="f-ma-${i}">
+          <option ${c.ma==='under'?'selected':''}>under</option>
+          <option ${c.ma==='över'?'selected':''}>över</option>
+          <option ${c.ma==='på'?'selected':''}>på</option>
+        </select>
+      </div>
+      <div class="field"><span class="field-label">12 EMA</span>
+        <select id="f-ema-${i}">
+          <option ${c.ema==='under'?'selected':''}>under</option>
+          <option ${c.ema==='över'?'selected':''}>över</option>
+          <option ${c.ema==='på'?'selected':''}>på</option>
+          <option ${c.ema==='break över'?'selected':''}>break över</option>
+        </select>
+      </div>
+      <div class="field"><span class="field-label">RSI</span><input id="f-rsi-${i}" type="number" value="${c.rsi}"></div>
+      <div class="field"><span class="field-label">Resistance</span><input id="f-res-${i}" value="${c.res}"></div>
+      <div class="field"><span class="field-label">Support</span><input id="f-sup-${i}" value="${c.sup}"></div>
+      <div class="field"><span class="field-label">OI</span><input id="f-oi-${i}" value="${c.oi}"></div>
+      <div class="field"><span class="field-label">Signal</span>
+        <select id="f-sig-${i}">
+          <option value="long"    ${c.signal==='long'?'selected':''}>Long</option>
+          <option value="short"   ${c.signal==='short'?'selected':''}>Short</option>
+          <option value="neutral" ${c.signal==='neutral'?'selected':''}>No trade</option>
+          <option value="wait"    ${c.signal==='wait'?'selected':''}>Risk off</option>
+        </select>
+      </div>
+      <div class="field" style="align-items:flex-start">
+        <span class="field-label" style="margin-top:6px">Sammanf.</span>
+        <textarea id="f-sum-${i}">${c.summary}</textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveCard(${i})">Spara</button>
+        <button class="btn btn-danger" onclick="removeCard(${i})">Ta bort</button>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+function toggleCollapse(i) {
+  const body = document.getElementById(`body-${i}`);
+  const btn  = document.getElementById(`cbtn-${i}`);
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  btn.textContent = open ? '▸' : '▾';
+}
+
+function toggleEdit(i) {
+  const ep = document.getElementById(`ep-${i}`);
+  ep.style.display = ep.style.display === 'none' ? 'block' : 'none';
+}
+
+function saveCard(i) {
+  coins[i] = {
+    name:    document.getElementById(`f-name-${i}`).value,
+    ma:      document.getElementById(`f-ma-${i}`).value,
+    ema:     document.getElementById(`f-ema-${i}`).value,
+    rsi:     parseInt(document.getElementById(`f-rsi-${i}`).value) || 50,
+    res:     document.getElementById(`f-res-${i}`).value,
+    sup:     document.getElementById(`f-sup-${i}`).value,
+    oi:      document.getElementById(`f-oi-${i}`).value,
+    signal:  document.getElementById(`f-sig-${i}`).value,
+    summary: document.getElementById(`f-sum-${i}`).value
+  };
+  save();
+  renderAll();
+}
+
+function removeCard(i) {
+  coins.splice(i, 1);
+  save();
+  renderAll();
+}
+
+function addCoin() {
+  coins.push({ name:'NY COIN', ma:'under', ema:'under', rsi:50, res:'', sup:'', oi:'', summary:'', signal:'neutral' });
+  save();
+  renderAll();
+  const idx = coins.length - 1;
+  toggleEdit(idx);
+  document.getElementById(`card-${idx}`).scrollIntoView({ behavior:'smooth' });
+}
+
+renderAll();
+</script>
+</body>
+</html>
